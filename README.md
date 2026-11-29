@@ -5,7 +5,7 @@ A Rastriva ajuda pequenas e médias empresas a identificar sinais de perda de cl
 ## Estrutura
 
 - `backend/`: API, processamento de planilhas, modelo de dados e migrations Alembic.
-- `frontend/`: página HTML, CSS e JavaScript com gráficos Chart.js.
+- `frontend/`: aplicação React + TypeScript (Vite) com gráficos Chart.js.
 - `data/examples/`: arquivos CSV para testes.
 - `docs/`: documentação do projeto.
 
@@ -13,7 +13,7 @@ A Rastriva ajuda pequenas e médias empresas a identificar sinais de perda de cl
 
 - Python 3.12 ou superior e [uv](https://docs.astral.sh/uv/).
 - PostgreSQL em execução e um banco de dados já criado para a aplicação.
-- Para abrir o frontend, a extensão [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) no VS Code ou outro servidor de arquivos estáticos.
+- Node.js 18 ou superior (para o frontend).
 
 ## Preparar o backend
 
@@ -64,11 +64,16 @@ Execute os comandos de `uv` a partir de `backend`; a configuração dos imports 
 
 ## Testar pelo frontend
 
-1. Deixe a API rodando em `http://127.0.0.1:8000`.
-2. No VS Code, abra `frontend/index.html` com **Open with Live Server**. Se usar outro servidor estático, abra a página pelo endereço fornecido por ele.
-3. Na página, clique em **Upload do arquivo** e escolha `data/examples/vendas.csv`.
-4. Aguarde a mensagem de conclusão. Os cartões, gráficos e textos de diagnóstico serão atualizados com a resposta da API. Confira também o novo registro em `analyses` usando a consulta SQL acima.
+Em um terminal, deixe a API rodando em `http://127.0.0.1:8000`. Em outro terminal:
 
-O frontend envia o arquivo no campo `file` para `http://127.0.0.1:8000/api/v1/analyses/`. Ele aceita uma planilha por vez; os arquivos `clientes.csv` e `feedbacks.csv` não são campos separados da rota atual.
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Abra `http://localhost:5173`, clique em **Upload do arquivo** e escolha `data/examples/vendas.csv`. Aguarde a mensagem de conclusão: os cartões, gráficos e textos de diagnóstico serão atualizados com a resposta da API. Confira também o novo registro em `analyses` usando a consulta SQL acima.
+
+O frontend envia o arquivo no campo `file` para `/api/v1/analyses/`. Em desenvolvimento o Vite faz proxy de `/api` para `http://127.0.0.1:8000` (ajustável com a variável `BACKEND_URL`); para apontar para outro host, defina `VITE_API_URL`. Ele aceita uma planilha por vez; os arquivos `clientes.csv` e `feedbacks.csv` não são campos separados da rota atual.
 
 O diagnóstico exibido será o texto de exemplo definido no backend quando a variável de ambiente `GEMINI_API_KEY` não estiver disponível para o processo da API. Os percentuais de feedback e parte das séries dos gráficos também contêm valores fixos no processamento atual.
