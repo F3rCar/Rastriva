@@ -1,0 +1,223 @@
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import type { Chart } from "chart.js";
+import {
+  applyPatterns,
+  consumersData,
+  createConsumersChart,
+  createPatternsChart,
+  sendAnalysis,
+  type AnalysisResponse,
+} from "../lib/charts";
+
+const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Percentual seguro para a largura da barra (a API pode devolver null/NaN/fora de faixa). */
+const pct = (value: number | undefined | null) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+};
+
+export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAction<AnalysisResponse | null>> }) {
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const consumersCanvas = useRef<HTMLCanvasElement>(null);
+  const patternsCanvas = useRef<HTMLCanvasElement>(null);
+  const consumers = useRef<Chart<"bar"> | null>(null);
+  const patterns = useRef<Chart<"line"> | null>(null);
+
+  const [result, setResult] = useState<AnalysisResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Chart.js controla o canvas: instanciar uma vez e destruir no unmount
+  // (o StrictMode do React monta duas vezes em dev).
+  useEffect(() => {
+    if (!consumersCanvas.current || !patternsCanvas.current) return;
+    consumers.current = createConsumersChart(consumersCanvas.current);
+    patterns.current = createPatternsChart(patternsCanvas.current);
+    return () => {
+      consumers.current?.destroy();
+      patterns.current?.destroy();
+      consumers.current = null;
+      patterns.current = null;
+    };
+  }, []);
+
+  async function onFile(file: File | undefined) {
+    if (!file) return;
+    if (file.size === 0) {
+      setError("O arquivo está vazio. Envie um .csv ou .xlsx com os dados dos clientes.");
+      if (uploadRef.current) uploadRef.current.value = "";
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await sendAnalysis(file);
+      setResult(data);
+      onResult?.(data);
+      if (consumers.current) {
+        consumers.current.data.datasets[0].data = consumersData(data.graficos.consumidores);
+        consumers.current.update();
+      }
+      if (patterns.current) applyPatterns(patterns.current, data.graficos);
+    } catch (e) {
+      setResult(null);
+      onResult?.(null);
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+      if (uploadRef.current) uploadRef.current.value = "";
+    }
+  }
+
+  const m = result?.metricas;
+  const g = result?.graficos;
+
+  return (
+    <section id="dashboard" className="dashboard analysis-section">
+      <div className="wrap">
+        <h1>Dashboard</h1>
+
+        {error && <p className="analysis-error" role="alert">{error}</p>}
+
+        <div className="metrics">
+          <div className="metric-card placeholder">
+            <small>Clientes analisados</small>{m ? m.clientes_analisados.toLocaleString("pt-BR") : "—"}
+          </div>
+          <div className="metric-card placeholder">
+            <small>Clientes em risco</small>{m ? m.clientes_risco.toLocaleString("pt-BR") : "—"}
+          </div>
+          <div className="metric-card placeholder">
+            <small>Receita em risco</small>{m ? brl(m.receita_risco) : "—"}
+          </div>
+        </div>
+
+        <div className="dashboard-row">
+          <div className="chart-panel">
+            <h2>Análise dos consumidores</h2>
+            <div className="chart-box">
+              <canvas ref={consumersCanvas} aria-label="Gráfico de análise dos consumidores" />
+            </div>
+          </div>
+
+          <div className="feedback-panel">
+            <h3>Feedbacks</h3>
+            <div className="feedback-item">
+              <span>Preço</span>
+              <div className="feedback-bar-track">
+                <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.preco)}%` }} />
+              </div>
+            </div>
+            <div className="feedback-item">
+              <span>Atendimento</span>
+              <div className="feedback-bar-track">
+                <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.atendimento)}%` }} />
+              </div>
+            </div>
+            <div className="feedback-item">
+              <span>Feedbacks</span>
+              <div className="feedback-bar-track">
+                <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.geral)}%` }} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="patterns-section">
+          <h2>Principais padrões</h2>
+          <div className="patterns-legend">
+            <div><span className="legend-dot dot-disponibilidade" />Disponibilidade</div>
+            <div><span className="legend-dot dot-quantidade" />Quantidade de compras</div>
+            <div><span className="legend-dot dot-receita" />Receita</div>
+          </div>
+          <div className="patterns-chart-box">
+            <canvas ref={patternsCanvas} aria-label="Gráfico dos principais padrões" />
+          </div>
+        </div>
+
+        <div className="container">
+          <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
+            {loading ? "Analisando…" : "Upload do arquivo"}
+            <input
+              ref={uploadRef}
+              type="file"
+              hidden
+              accept=".csv,.xlsx,.xls"
+              disabled={loading}
+              onChange={(e) => onFile(e.target.files?.[0])}
+            />
+          </label>
+        </div>
+        <p className="analysis-status" role="status">
+          {loading
+            ? "Enviando a planilha para a API…"
+            : result
+              ? `Análise concluída: ${result.file_name}`
+              : "Envie um arquivo .csv, .xlsx ou .xls para gerar o diagnóstico."}
+        </p>
+      </div>
+    </section>
+  );
+}
+
+export function DiagnosisSection({ result }: { result?: AnalysisResponse | null }) {
+  const d = result?.diagnostico;
+  return (
+    <section id="diagnostico" className="diagnostico analysis-section">
+      <div className="wrap">
+        <h1>Diagnóstico com IA</h1>
+        <p className="diagnostico-subtitle">
+          Baseado nos dados analisados, o agente identificou o problema e sugere um plano de ação.
+        </p>
+
+        <div className="diagnostico-row">
+          <div className="diagnostico-resumo">
+            <div className="resumo-card placeholder">
+              <div>
+                <strong>Problema identificado</strong>
+                <p>{d?.problema_identificado ?? "Texto gerado pela IA descrevendo o principal problema encontrado nos dados."}</p>
+              </div>
+            </div>
+            <div className="resumo-card placeholder">
+              <div>
+                <strong>Causas prováveis</strong>
+                <p>{d?.causas_provaveis ?? "Lista de causas apontadas pela IA (ex: preço, atendimento, tempo de resposta)."}</p>
+              </div>
+            </div>
+            <div className="resumo-card placeholder">
+              <div>
+                <strong>Clientes mais impactados</strong>
+                <p>{d?.clientes_impactados ?? "Segmento ou grupo de clientes com maior risco, segundo a análise."}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="ai-response">
+            <div className="ai-response-header">Resposta do agente de IA</div>
+            <div className="ai-response-body placeholder">
+              {d?.resposta_agente ?? "Texto gerado pela IA com a explicação e a solução sugerida para o problema identificado nos dados."}
+            </div>
+          </div>
+        </div>
+
+        <div className="plano-acao">
+          <h2>Plano de ação recomendado</h2>
+          <div className="plano-lista">
+            <div className="plano-item placeholder">
+              <span className="plano-prioridade">Alta prioridade</span>
+              <p>{d?.plano_alta ?? "Ação sugerida pela IA para reduzir o risco identificado."}</p>
+            </div>
+            <div className="plano-item placeholder">
+              <span className="plano-prioridade">Média prioridade</span>
+              <p>{d?.plano_media ?? "Ação sugerida pela IA para melhorar o indicador secundário."}</p>
+            </div>
+            <div className="plano-item placeholder">
+              <span className="plano-prioridade">Baixa prioridade</span>
+              <p>{d?.plano_baixa ?? "Ação sugerida pela IA como melhoria de longo prazo."}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
