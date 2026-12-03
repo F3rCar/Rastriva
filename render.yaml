@@ -25,7 +25,6 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
     autoDeploy: true
-    plan: free
     envVars:
       - key: VITE_API_URL
         sync: false
