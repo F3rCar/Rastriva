@@ -44,7 +44,11 @@ A API ficará disponível em `http://127.0.0.1:8000` e a documentação interati
 
 ## Testar a API
 
-Abra `http://127.0.0.1:8000/docs`, escolha `POST /api/v1/analyses/`, clique em **Try it out**, selecione `data/examples/vendas.csv` no campo **file** e clique em **Execute**.
+O endpoint principal para o conjunto dos exemplos é `POST /api/v1/analyses/examples/`. Envie os campos multipart `clientes` e `vendas`, e opcionalmente `feedbacks`. Os três arquivos de `data/examples/` podem ser selecionados juntos no botão **Analisar exemplos** da interface. A API cruza os dados pelo `cliente_id`, considera em risco quem não tem compra concluída nos 60 dias anteriores à venda mais recente do conjunto e calcula contagem de compras, receita mensal e temas mencionados nos feedbacks associados. Esse critério é uma regra demonstrativa e deve ser validado para cada negócio.
+
+Também é possível enviar um CSV de vendas diretamente ao endpoint `POST /api/v1/analyses/`, que requer `cliente_id`, `data_venda`, `valor_total` e `status` (pode haver `venda_id`).
+
+Abra `http://127.0.0.1:8000/docs`, escolha `POST /api/v1/analyses/examples/`, clique em **Try it out** e envie `clientes.csv`, `vendas.csv` e `feedbacks.csv` nos respectivos campos.
 
 A resposta bem-sucedida retorna HTTP 200 com `id`, `name`, `file_name`, `status: "completed"`, `metricas`, `graficos`, `diagnostico`, `created_at` e `updated_at`. O resultado também é salvo na tabela `analyses`; o conteúdo do arquivo não é armazenado. A rota aceita um arquivo `.csv`, `.xlsx` ou `.xls` por requisição.
 
@@ -74,6 +78,24 @@ npm run dev
 
 Abra `http://localhost:5173`, clique em **Upload do arquivo** e escolha `data/examples/vendas.csv`. Aguarde a mensagem de conclusão: os cartões, gráficos e textos de diagnóstico serão atualizados com a resposta da API. Confira também o novo registro em `analyses` usando a consulta SQL acima.
 
-O frontend envia o arquivo no campo `file` para `/api/v1/analyses/`. Em desenvolvimento o Vite faz proxy de `/api` para `http://127.0.0.1:8000` (ajustável com a variável `BACKEND_URL`); para apontar para outro host, defina `VITE_API_URL`. Ele aceita uma planilha por vez; os arquivos `clientes.csv` e `feedbacks.csv` não são campos separados da rota atual.
+O frontend envia o conjunto para `/api/v1/analyses/examples/` e ainda permite uma planilha única pela rota `/api/v1/analyses/`. Em desenvolvimento o Vite faz proxy de `/api` para `http://127.0.0.1:8000` (ajustável com `BACKEND_URL`); para apontar para outro host, defina `VITE_API_URL`.
 
-O diagnóstico exibido será o texto de exemplo definido no backend quando a variável de ambiente `GEMINI_API_KEY` não estiver disponível para o processo da API. Os percentuais de feedback e parte das séries dos gráficos também contêm valores fixos no processamento atual.
+Sem `GEMINI_API_KEY`, a API gera um resumo determinístico a partir das métricas calculadas e dos feedbacks vinculados aos clientes em risco. Com a chave configurada, usa Gemini para redigir o diagnóstico. O gráfico de disponibilidade fica em zero porque os exemplos não têm coluna que permita medir esse indicador; feedbacks sem ID de cliente não são atribuídos a nenhum cliente.
+
+## Dependências Python
+
+As dependências do backend são declaradas em `backend/pyproject.toml` e espelhadas em `backend/requirements.txt`. Para instalar com pip, execute a partir da raiz `pip install -r backend/requirements.txt`; para desenvolvimento, o projeto também mantém `backend/uv.lock`.
+
+## Publicar na web com atualização por push
+
+O repositório inclui `render.yaml` para criar o frontend e a API no Render. Ao conectar o GitHub e habilitar os dois serviços do Blueprint, cada push na branch conectada recompila e publica as mudanças automaticamente. Isso é publicação após push, não atualização enquanto se edita sem commitar.
+
+1. Crie um projeto PostgreSQL no Supabase (ou outro PostgreSQL acessível) e copie a URL de conexão compatível com Psycopg, no formato `postgresql+psycopg://...`.
+2. No Render, crie um **Blueprint** a partir do repositório GitHub `F3rCar/Rastriva` e confirme os serviços `rastriva-api` e `rastriva-web`.
+3. Configure `DATABASE_URL` no serviço da API com a URL PostgreSQL. No frontend, configure `VITE_API_URL` com a URL pública da API, por exemplo `https://rastriva-api.onrender.com` (sem `/` final). Em `FRONTEND_ORIGIN`, informe a URL pública do frontend, por exemplo `https://rastriva-web.onrender.com`.
+4. `GEMINI_API_KEY` é opcional; sem ela, a API usa o diagnóstico calculado localmente.
+5. Aguarde o primeiro deploy. A API migra o banco ao iniciar e o frontend fica disponível na URL pública do serviço estático.
+
+Depois, cada commit enviado à branch configurada dispara um novo deploy. Mantenha `DATABASE_URL` e chaves privadas apenas nas variáveis de ambiente do provedor; não as grave no Git. O banco precisa aceitar conexões externas do serviço de hospedagem. O plano grátis do host pode suspender serviços após inatividade, causando demora na primeira abertura.
+
+O Supabase é usado aqui como banco PostgreSQL; a API FastAPI e a interface React são hospedadas separadamente. O arquivo `render.yaml` pode ser adaptado para outros provedores que aceitem frontend estático e serviço Python.

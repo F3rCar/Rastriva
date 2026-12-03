@@ -203,3 +203,19 @@ export async function sendAnalysis(file: File): Promise<AnalysisResponse> {
   }
   return data as AnalysisResponse;
 }
+
+export async function sendExampleSet(files: { clientes: File; vendas: File; feedbacks?: File }): Promise<AnalysisResponse> {
+  const body = new FormData();
+  body.append("clientes", files.clientes);
+  body.append("vendas", files.vendas);
+  if (files.feedbacks) body.append("feedbacks", files.feedbacks);
+  let response: Response;
+  try { response = await fetch(`${ANALYSES_URL}examples/`, { method: "POST", body }); }
+  catch { throw new Error("Não foi possível falar com a API. Verifique a configuração de produção."); }
+  if (!response.ok) {
+    let detail = `status ${response.status}`;
+    try { const json = await response.json(); if (json?.detail) detail = json.detail; } catch { /* empty */ }
+    throw new Error(`Erro na API: ${detail}`);
+  }
+  return await response.json() as AnalysisResponse;
+}

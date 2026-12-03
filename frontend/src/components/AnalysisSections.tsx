@@ -6,6 +6,7 @@ import {
   createConsumersChart,
   createPatternsChart,
   sendAnalysis,
+  sendExampleSet,
   type AnalysisResponse,
 } from "../lib/charts";
 
@@ -19,6 +20,7 @@ const pct = (value: number | undefined | null) => {
 
 export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAction<AnalysisResponse | null>> }) {
   const uploadRef = useRef<HTMLInputElement>(null);
+  const examplesRef = useRef<HTMLInputElement>(null);
   const consumersCanvas = useRef<HTMLCanvasElement>(null);
   const patternsCanvas = useRef<HTMLCanvasElement>(null);
   const consumers = useRef<Chart<"bar"> | null>(null);
@@ -68,6 +70,21 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
       setLoading(false);
       if (uploadRef.current) uploadRef.current.value = "";
     }
+  }
+
+  async function onExamples(files: FileList | null) {
+    if (!files || files.length < 2) return;
+    const pick = (part: string) => Array.from(files).find((file) => file.name.toLowerCase().includes(part));
+    const clientes = pick("cliente"), vendas = pick("venda"), feedbacks = pick("feedback");
+    if (!clientes || !vendas) { setError("Escolha clientes.csv e vendas.csv; feedbacks.csv é opcional."); return; }
+    setLoading(true); setError(null);
+    try {
+      const data = await sendExampleSet({ clientes, vendas, feedbacks });
+      setResult(data); onResult?.(data);
+      if (consumers.current) { consumers.current.data.datasets[0].data = consumersData(data.graficos.consumidores); consumers.current.update(); }
+      if (patterns.current) applyPatterns(patterns.current, data.graficos);
+    } catch (e) { setResult(null); onResult?.(null); setError(e instanceof Error ? e.message : String(e)); }
+    finally { setLoading(false); if (examplesRef.current) examplesRef.current.value = ""; }
   }
 
   const m = result?.metricas;
@@ -137,6 +154,10 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
 
         <div className="container">
           <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
+            Analisar exemplos (clientes, vendas e feedbacks)
+            <input ref={examplesRef} type="file" hidden multiple accept=".csv" disabled={loading} onChange={(e) => onExamples(e.target.files)} />
+          </label>
+          <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
             {loading ? "Analisando…" : "Upload do arquivo"}
             <input
               ref={uploadRef}
@@ -165,7 +186,7 @@ export function DiagnosisSection({ result }: { result?: AnalysisResponse | null 
   return (
     <section id="diagnostico" className="diagnostico analysis-section">
       <div className="wrap">
-        <h1>Diagnóstico com IA</h1>
+        <h1>Diagnóstico</h1>
         <p className="diagnostico-subtitle">
           Baseado nos dados analisados, o agente identificou o problema e sugere um plano de ação.
         </p>

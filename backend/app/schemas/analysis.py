@@ -9,6 +9,8 @@ class MetricasSchema(BaseModel):
     clientes_analisados: int
     clientes_risco: int
     receita_risco: float
+    receita_total: float | None = None
+    criterio_risco: str | None = None
 
 
 class GraficosSchema(BaseModel):

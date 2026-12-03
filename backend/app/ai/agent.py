@@ -8,15 +8,19 @@ def gerar_diagnostico_ia(metricas: dict) -> dict:
     api_key = os.getenv("GEMINI_API_KEY")
 
     # Fallback caso a chave da API não esteja configurada no .env
+    numbers = metricas.get("metricas", metricas)
     if not api_key:
+        count = numbers.get("clientes_analisados", 0)
+        at_risk = numbers.get("clientes_risco", 0)
+        revenue = numbers.get("receita_risco", 0)
         return {
-            "problema_identificado": "Aumento no risco de churn no último trimestre.",
-            "causas_provaveis": "Percepção de custo alto e suporte lento.",
-            "clientes_impactados": "Clientes ativos no plano intermediário.",
-            "resposta_agente": "Com base nos dados fornecidos, identificamos que a insatisfação com o atendimento ao cliente e os preços vigentes são os principais motivadores para a retenção baixa.",
-            "plano_alta": "Contatar clientes com alta receita em risco para oferta personalizada.",
-            "plano_media": "Revisar o tempo médio de resposta do suporte.",
-            "plano_baixa": "Enviar pesquisas de satisfação periódicas (NPS).",
+            "problema_identificado": f"{at_risk} de {count} clientes sem compra recente (critério de 60 dias).",
+            "causas_provaveis": "Os feedbacks associados são pistas para investigação, não prova de causa.",
+            "clientes_impactados": f"{at_risk} clientes, com R$ {revenue:.2f} em compras concluídas no histórico.",
+            "resposta_agente": f"A análise encontrou {at_risk} clientes em risco entre {count} cadastrados. O valor histórico associado a esse grupo é R$ {revenue:.2f}. Critério: {numbers.get('criterio_risco', 'sem compra recente')}\n\nFeedbacks observados: {metricas.get('temas_de_feedback') or 'não há feedbacks vinculados a clientes em risco.'}",
+            "plano_alta": "Verificar individualmente os clientes em risco com maior valor histórico.",
+            "plano_media": "Investigar os feedbacks vinculados e confirmar os motivos com os clientes.",
+            "plano_baixa": "Acompanhar compras mensalmente e revisar o critério de 60 dias para cada negócio.",
         }
 
     client = genai.Client(api_key=api_key)
@@ -46,4 +50,7 @@ def gerar_diagnostico_ia(metricas: dict) -> dict:
         ),
     )
 
-    return json.loads(response.text)
+    try:
+        return json.loads(response.text)
+    except (TypeError, json.JSONDecodeError) as exc:
+        raise ValueError("A API de IA retornou uma resposta inválida.") from exc
