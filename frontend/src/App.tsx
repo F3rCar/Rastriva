@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { PilotForm } from "./components/Cta";
 import { Faq } from "./components/Faq";
 import { WaveBottom, WaveEdge, WaveLines } from "./components/Waves";
 import { Header, navLinks } from "./components/Header";
@@ -32,22 +31,6 @@ function How() {
   );
 }
 
-function Final() {
-  return (
-    <section className="sec dk purple" id="piloto">
-      <WaveEdge color={TINT} v={2} />
-      <WaveLines />
-      <div className="wrap split final">
-        <div>
-          <h2>Quer ver o que o seu histórico de clientes revela?</h2>
-          <p className="lead">A Rastriva está em fase de validação. No piloto, analisamos uma amostra anonimizada dos seus dados e apresentamos o diagnóstico para você avaliar se ele é novo e útil.</p>
-        </div>
-        <PilotForm />
-      </div>
-    </section>
-  );
-}
-
 export default function App() {
   // Resultado da última análise: alimenta Dashboard (métricas/gráficos) e Diagnóstico (texto da IA).
   const [result, setResult] = useState<AnalysisResponse | null>(null);
@@ -60,14 +43,23 @@ export default function App() {
         <How />
         <DashboardSection onResult={setResult} />
         <DiagnosisSection result={result} />
-        <section className="sec tint" id="faq"><div className="wrap narrow"><h2>Perguntas frequentes</h2><Faq /></div></section>
-        <Final />
+        <section className="sec dk purple" id="faq">
+          <WaveEdge color={TINT} v={2} />
+          <WaveLines />
+          <div className="wrap split">
+            <div>
+              <h2>Perguntas frequentes</h2>
+              <p className="lead">Tire suas dúvidas sobre os dados necessários e como a Rastriva ajuda a entender o comportamento dos seus clientes.</p>
+            </div>
+            <div className="card faq-card"><Faq /></div>
+          </div>
+        </section>
       </main>
       <footer className="foot dk">
         <div className="wrap">
           <b>Rastriva</b> — transformando sinais de abandono em diagnóstico financeiro.
           <p>Produto em validação. Os números dos exemplos são fictícios e ilustrativos.</p>
-          <nav aria-label="Rodapé">{navLinks.map(([h, t]) => <a key={h} href={h}>{t}</a>)}<a href="#piloto">Conhecer o piloto</a></nav>
+          <nav aria-label="Rodapé">{navLinks.map(([h, t]) => <a key={h} href={h}>{t}</a>)}</nav>
         </div>
       </footer>
     </>

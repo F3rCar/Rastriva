@@ -13,8 +13,7 @@ export function Opening() {
             A Rastriva analisa o histórico de clientes, vendas e feedbacks que sua empresa já tem e mostra quem está se afastando, quanto esse grupo já representou e por onde começar.
           </p>
           <div className="actions">
-            <CtaLink kind="w" href="#piloto">Quero conhecer o piloto</CtaLink>
-            <CtaLink kind="o" href="#dashboard">Ver dashboard</CtaLink>
+            <CtaLink kind="w" href="#dashboard">Ver dashboard</CtaLink>
           </div>
           <p className="hint">Comece com arquivos CSV, sem trocar de sistema.</p>
         </div>

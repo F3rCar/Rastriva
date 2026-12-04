@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { CtaLink } from "./Cta";
 
 export const navLinks: [string, string][] = [
   ["#como-funciona", "Como funciona"],
@@ -35,9 +34,6 @@ export function Header() {
             <a key={href} href={href}>{title}</a>
           ))}
         </nav>
-        <span className="hcta">
-          <CtaLink href="#piloto">Quero conhecer o piloto</CtaLink>
-        </span>
       </div>
     </header>
   );

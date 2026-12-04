@@ -103,13 +103,11 @@ blockquote { margin: 24px 0 0; padding-left: 18px; border-left: 4px solid var(--
 .check li { padding: 6px 0 6px 28px; position: relative; }
 .check li::before { content: ""; position: absolute; left: 0; top: .85em; width: 14px; height: 6px; border: solid var(--c); border-width: 0 0 3px 3px; transform: rotate(-45deg); }
 
+.faq-card { color: var(--ink); min-width: 0; box-shadow: 0 24px 60px rgba(20,12,80,.3); }
 .faq details { border-bottom: 1px solid #CFCAF0; padding: 16px 0; }
+.faq details:last-child { border-bottom: 0; }
 .faq summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
 .faq p { margin: 10px 0 0; color: var(--mut); }
-.form { color: var(--ink); display: grid; gap: 8px; box-shadow: 0 24px 60px rgba(20,12,80,.3); }
-.form label { font-weight: 700; }
-.form input { padding: .7em .8em; border: 1px solid #8E89B8; border-radius: 8px; font: inherit; }
-.form .btn { margin-top: 10px; }
 .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
 .card .note { color: var(--mut); }
 .foot { background: var(--pdd); padding: 36px 0; }

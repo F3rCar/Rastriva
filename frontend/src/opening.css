@@ -1,5 +1,5 @@
 /* =========================================================
-   Opening: header, hero com ondas, "como funciona" e chamada final.
+   Opening: header, hero com ondas e "como funciona".
    Requer os tokens de styles.css.
    ========================================================= */
 
@@ -43,11 +43,6 @@
 
 .menu {
   display: none;
-}
-
-.hcta .btn {
-  padding: .55em 1.1em;
-  font-size: .95rem;
 }
 
 /* ---------- Hero ---------- */
@@ -171,8 +166,6 @@
 @media (max-width: 1000px) {
   .menu { display: block; margin-left: auto; padding: .5em .9em; border: 2px solid var(--b); border-radius: 8px; background: none; color: var(--b); font: 700 .95rem Manrope, sans-serif; }
   .bar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 20px; }
-  .hcta { order: 2; }
-  .hcta .btn { padding: .5em .9em; font-size: .88rem; }
   .bar nav { display: none; order: 3; width: 100%; flex-direction: column; gap: 0; margin: 0; }
   .bar nav.open { display: flex; }
   .bar nav a { padding: 12px 0; border-top: 1px solid var(--line); }

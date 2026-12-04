@@ -1,6 +1,3 @@
-/** Destino real do CTA (formulário externo, WhatsApp, agenda...). Vazio = interface demonstrativa em #piloto. */
-export const PILOT_URL = "";
-
 /**
  * Caminho relativo: em dev/preview o Vite faz proxy de /api para o FastAPI
  * (ver vite.config.ts) e em produção o mesmo domínio serve a API ou um
