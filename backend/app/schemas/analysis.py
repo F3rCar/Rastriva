@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class MetricasSchema(BaseModel):
     clientes_analisados: int
     clientes_risco: int
-    receita_risco: float
+    receita_historica_risco: float
     receita_total: float | None = None
     criterio_risco: str | None = None
 
@@ -17,9 +17,7 @@ class GraficosSchema(BaseModel):
     consumidores: List[
         int
     ]  # [ativos, em_queda, possivel_risco, historico_insuficiente]
-    feedbacks_pct: Dict[
-        str, float
-    ]  # {"preco": 75.0, "atendimento": 40.0, "geral": 60.0}
+    feedbacks_pct: Dict[str, float | None]
     padroes_labels: List[str]
     disponibilidade: List[float]
     quantidade_compras: List[float]

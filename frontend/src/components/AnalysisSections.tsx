@@ -76,10 +76,10 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
     if (!files || files.length === 0) return;
     const selected = Array.from(files);
     const pick = (part: string) => selected.find((file) => file.name.toLowerCase().includes(part));
-    const clientes = pick("cliente") ?? selected[0];
-    const vendas = pick("venda") ?? selected.find((file) => file !== clientes);
+    const clientes = pick("cliente");
+    const vendas = pick("venda");
     const feedbacks = pick("feedback");
-    if (!clientes || !vendas || (selected.length > 2 && !feedbacks)) {
+    if (!clientes || !vendas || (selected.length > 2 && !feedbacks) || new Set([clientes, vendas, feedbacks].filter(Boolean)).size !== selected.length) {
       setError("Selecione clientes.csv e vendas.csv. Se incluir um terceiro arquivo, ele deve ser feedbacks.csv."); return;
     }
     setLoading(true); setError(null);
@@ -110,7 +110,7 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
             <small>Clientes em risco</small>{m ? m.clientes_risco.toLocaleString("pt-BR") : "—"}
           </div>
           <div className="metric-card placeholder">
-            <small>Receita em risco</small>{m ? brl(m.receita_risco) : "—"}
+            <small>Gasto histórico do grupo em risco</small>{m ? brl(m.receita_historica_risco) : "—"}
           </div>
         </div>
 
@@ -123,21 +123,22 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
           </div>
 
           <div className="feedback-panel">
-            <h3>Feedbacks</h3>
+            <h3>Feedbacks de clientes em risco</h3>
+            <p className="feedback-caption">Temas como percentual dos feedbacks vinculados; cobertura como percentual do grupo de risco.</p>
             <div className="feedback-item">
-              <span>Preço</span>
+              <span>Feedback menciona preço {g?.feedbacks_pct?.preco == null ? "(sem dados)" : `(${g.feedbacks_pct.preco}%)`}</span>
               <div className="feedback-bar-track">
                 <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.preco)}%` }} />
               </div>
             </div>
             <div className="feedback-item">
-              <span>Atendimento</span>
+              <span>Feedback menciona atendimento {g?.feedbacks_pct?.atendimento == null ? "(sem dados)" : `(${g.feedbacks_pct.atendimento}%)`}</span>
               <div className="feedback-bar-track">
                 <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.atendimento)}%` }} />
               </div>
             </div>
             <div className="feedback-item">
-              <span>Feedbacks</span>
+              <span>Clientes em risco com feedback {g?.feedbacks_pct?.cobertura_clientes == null ? "(sem dados)" : `(${g.feedbacks_pct.cobertura_clientes}%)`}</span>
               <div className="feedback-bar-track">
                 <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.geral)}%` }} />
               </div>
@@ -145,18 +146,20 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
           </div>
         </div>
 
+        {m && <p className="analysis-method">Critério: {m.criterio_risco} Analisados: {m.clientes_com_historico ?? "—"} com histórico e {m.clientes_sem_historico ?? "—"} sem vendas concluídas correspondentes. Feedbacks vinculados analisados: {m.feedbacks_analisados ?? 0}.</p>}
+
         <div className="patterns-section">
           <h2>Principais padrões</h2>
           <div className="patterns-legend">
-            <div><span className="legend-dot dot-disponibilidade" />Disponibilidade</div>
-            <div><span className="legend-dot dot-quantidade" />Quantidade de compras</div>
-            <div><span className="legend-dot dot-receita" />Receita</div>
+            <div><span className="legend-dot dot-quantidade" />Compras concluídas (eixo esquerdo)</div>
+            <div><span className="legend-dot dot-receita" />Receita em R$ (eixo direito)</div>
           </div>
           <div className="patterns-chart-box">
             <canvas ref={patternsCanvas} aria-label="Gráfico dos principais padrões" />
           </div>
         </div>
 
+        {loading && <div className="analysis-loading" role="status" aria-live="polite"><span className="loading-orbit" aria-hidden="true" /><strong>Analisando seus dados</strong><span>Cruzando compras e feedbacks para montar seu diagnóstico…</span><div className="loading-progress"><i /></div></div>}
         <div className="container">
           <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
             Enviar dados para gerar meu diagnóstico

@@ -131,6 +131,8 @@ blockquote { margin: 24px 0 0; padding-left: 18px; border-left: 4px solid var(--
 .chart-box { height: 300px; position: relative; }
 .chart-box canvas, .patterns-chart-box canvas { width: 100% !important; height: 100% !important; }
 .feedback-panel h3 { margin-bottom: 24px; }
+.feedback-caption { margin: -14px 0 20px; color: var(--mut); font-size: .84rem; line-height: 1.4; }
+.analysis-method { margin: 16px 4px; color: var(--mut); font-size: .9rem; line-height: 1.5; }
 .feedback-item { display: grid; gap: 8px; margin: 0 0 22px; font-size: .95rem; font-weight: 600; }
 .feedback-bar-track { height: 12px; overflow: hidden; border-radius: 999px; background: var(--tint); }
 .feedback-bar-fill { height: 100%; border-radius: inherit; transition: width .3s ease; background: var(--color-primary); }
@@ -150,6 +152,14 @@ blockquote { margin: 24px 0 0; padding-left: 18px; border-left: 4px solid var(--
 .upload-btn.is-loading { background: var(--mut); cursor: progress; }
 .analysis-status { text-align: center; margin: 14px 0 0; font-size: .95rem; color: var(--mut); min-height: 1.6em; }
 .analysis-error { color: var(--color-coral); font-weight: 700; margin: 0 0 18px; }
+.analysis-loading { display: grid; justify-items: center; gap: 10px; margin: 22px auto 0; padding: 22px; max-width: 420px; color: var(--pdd); text-align: center; }
+.analysis-loading > span:last-of-type { color: var(--mut); font-size: .92rem; }
+.loading-orbit { width: 42px; height: 42px; border: 4px solid var(--tint); border-top-color: var(--p); border-right-color: var(--color-secondary); border-radius: 50%; animation: loading-spin .9s linear infinite; }
+.loading-progress { width: min(100%, 300px); height: 6px; overflow: hidden; border-radius: 99px; background: var(--tint); }
+.loading-progress i { display: block; width: 38%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--p), var(--color-secondary)); animation: loading-slide 1.5s ease-in-out infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@keyframes loading-slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(280%); } }
+@media (prefers-reduced-motion: reduce) { .loading-orbit, .loading-progress i { animation-duration: 3s; } }
 
 /* ---------- Diagnóstico ---------- */
 .diagnostico { background: var(--tint); }

@@ -78,9 +78,9 @@ npm run dev
 
 Abra `http://localhost:5173`, clique em **Upload do arquivo** e escolha `data/examples/vendas.csv`. Aguarde a mensagem de conclusão: os cartões, gráficos e textos de diagnóstico serão atualizados com a resposta da API. Confira também o novo registro em `analyses` usando a consulta SQL acima.
 
-O frontend envia o conjunto para `/api/v1/analyses/examples/` e ainda permite uma planilha única pela rota `/api/v1/analyses/`. Em desenvolvimento o Vite faz proxy de `/api` para `http://127.0.0.1:8000` (ajustável com `BACKEND_URL`); para apontar para outro host, defina `VITE_API_URL`.
+O frontend envia o conjunto para `/api/v1/analyses/examples/` e ainda permite uma planilha única pela rota `/api/v1/analyses/`. No conjunto, nomeie os arquivos com `cliente`, `venda` e opcionalmente `feedback` para que a interface não associe tipos silenciosamente. Em desenvolvimento o Vite faz proxy de `/api` para `http://127.0.0.1:8000` (ajustável com `BACKEND_URL`); para apontar para outro host, defina `VITE_API_URL`.
 
-Sem `GEMINI_API_KEY`, a API gera um resumo determinístico a partir das métricas calculadas e dos feedbacks vinculados aos clientes em risco. Com a chave configurada, usa Gemini para redigir o diagnóstico. O gráfico de disponibilidade fica em zero porque os exemplos não têm coluna que permita medir esse indicador; feedbacks sem ID de cliente não são atribuídos a nenhum cliente.
+Sem `GEMINI_API_KEY`, a API gera um resumo determinístico a partir das métricas calculadas e dos feedbacks vinculados aos clientes em risco. Com a chave configurada, usa Gemini para redigir o diagnóstico. O gasto histórico associado aos clientes em risco não é uma previsão de receita perdida. O gráfico mostra somente compras concluídas e receita mensal, em eixos separados; não há série de disponibilidade porque os arquivos atuais não permitem medi-la. Feedbacks sem ID não podem ser associados a clientes.
 
 ## Dependências Python
 

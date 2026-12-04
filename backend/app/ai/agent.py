@@ -12,12 +12,18 @@ def gerar_diagnostico_ia(metricas: dict) -> dict:
     if not api_key:
         count = numbers.get("clientes_analisados", 0)
         at_risk = numbers.get("clientes_risco", 0)
-        revenue = numbers.get("receita_risco", 0)
+        revenue = numbers.get("receita_historica_risco", 0)
+        themes = metricas.get("temas_de_feedback", "").strip()
+        cause = (
+            f"Temas citados nos feedbacks vinculados: {themes}"
+            if themes
+            else "Não há feedbacks vinculados suficientes para sugerir causas."
+        )
         return {
             "problema_identificado": f"{at_risk} de {count} clientes sem compra recente (critério de 60 dias).",
-            "causas_provaveis": "Os feedbacks associados são pistas para investigação, não prova de causa.",
-            "clientes_impactados": f"{at_risk} clientes, com R$ {revenue:.2f} em compras concluídas no histórico.",
-            "resposta_agente": f"A análise encontrou {at_risk} clientes em risco entre {count} cadastrados. O valor histórico associado a esse grupo é R$ {revenue:.2f}. Critério: {numbers.get('criterio_risco', 'sem compra recente')}\n\nFeedbacks observados: {metricas.get('temas_de_feedback') or 'não há feedbacks vinculados a clientes em risco.'}",
+            "causas_provaveis": cause,
+            "clientes_impactados": f"{at_risk} clientes; gasto histórico registrado: R$ {revenue:.2f}.",
+            "resposta_agente": f"A análise encontrou {at_risk} clientes sem compra concluída nos 60 dias anteriores à compra mais recente observada. O grupo teve R$ {revenue:.2f} em compras concluídas no período carregado; isso é gasto histórico, não previsão de perda futura. Critério: {numbers.get('criterio_risco', 'sem compra recente')}\n\n{cause}",
             "plano_alta": "Verificar individualmente os clientes em risco com maior valor histórico.",
             "plano_media": "Investigar os feedbacks vinculados e confirmar os motivos com os clientes.",
             "plano_baixa": "Acompanhar compras mensalmente e revisar o critério de 60 dias para cada negócio.",
@@ -33,7 +39,7 @@ def gerar_diagnostico_ia(metricas: dict) -> dict:
     Responda EXATAMENTE no formato JSON com as chaves:
     {{
       "problema_identificado": "resumo curto do problema",
-      "causas_provaveis": "causas prováveis separadas por vírgula",
+      "causas_provaveis": "temas observados nos feedbacks; se ausentes, informe que não há evidência",
       "clientes_impactados": "grupo ou perfil mais impactado",
       "resposta_agente": "explicação detalhada e amigável em até 2 parágrafos",
       "plano_alta": "ação corretiva de prioridade alta",

@@ -25,12 +25,12 @@ export type AnalysisResponse = {
   name: string;
   file_name: string;
   status: string;
-  metricas: { clientes_analisados: number; clientes_risco: number; receita_risco: number };
+  metricas: { clientes_analisados: number; clientes_risco: number; receita_historica_risco: number; clientes_com_historico?: number; clientes_sem_historico?: number; feedbacks_analisados?: number; criterio_risco?: string };
   graficos: {
     /** [ativos, em queda, possível risco, histórico insuficiente] */
     consumidores: number[];
     /** Dict parcial no backend: as chaves podem faltar ou vir em outra ordem. */
-    feedbacks_pct: Partial<Record<"preco" | "atendimento" | "geral", number>> & Record<string, number | undefined>;
+    feedbacks_pct: Partial<Record<"preco" | "atendimento" | "cobertura_clientes", number | null>> & Record<string, number | null | undefined>;
     padroes_labels: string[];
     disponibilidade: number[];
     quantidade_compras: number[];
@@ -53,7 +53,6 @@ const palette = {
   text: "#555555",
   grid: "#cccccc",
   consumers: ["#a020f0", "#3b9fe0", "#e0d63b", "#3b4fe0"],
-  availability: "red",
   purchases: "blue",
   revenue: "green",
 };
@@ -120,7 +119,6 @@ export function createPatternsChart(canvas: HTMLCanvasElement, dados?: AnalysisR
     data: {
       labels: [] as string[],
       datasets: [
-        line("Disponibilidade", palette.availability, "y"),
         line("Quantidade de compras", palette.purchases, "y"),
         line("Receita", palette.revenue, "yRevenue"),
       ],
@@ -137,7 +135,6 @@ export function createPatternsChart(canvas: HTMLCanvasElement, dados?: AnalysisR
             label: (ctx) => {
               const value = Number(ctx.parsed.y);
               if (ctx.dataset.yAxisID === "yRevenue") return ` ${ctx.dataset.label}: ${currency.format(value)}`;
-              if (ctx.dataset.label === "Disponibilidade") return ` ${ctx.dataset.label}: ${value}%`;
               return ` ${ctx.dataset.label}: ${value.toLocaleString("pt-BR")}`;
             },
           },
@@ -165,7 +162,7 @@ export function createPatternsChart(canvas: HTMLCanvasElement, dados?: AnalysisR
 
 export function applyPatterns(chart: Chart, g: AnalysisResponse["graficos"]) {
   const labels = g.padroes_labels ?? [];
-  const series = [g.disponibilidade ?? [], g.quantidade_compras ?? [], g.receita ?? []];
+  const series = [g.quantidade_compras ?? [], g.receita ?? []];
   chart.data.labels = labels;
   // Todas as séries precisam do mesmo tamanho de labels, senão o Chart.js ignora pontos.
   series.forEach((values, i) => {

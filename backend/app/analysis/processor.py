@@ -86,12 +86,16 @@ def processar_conjunto_clientes(
             raise ValueError("Feedbacks precisam das colunas cliente_id e texto.")
         feedbacks["cliente_id"] = feedbacks["cliente_id"].astype("string")
         feedbacks = feedbacks[feedbacks["cliente_id"].isin(risk_ids)]
-    feedback_pct = {"preco": 0.0, "atendimento": 0.0, "geral": 0.0}
+    feedback_pct = {"preco": None, "atendimento": None, "cobertura_clientes": None}
+    feedback_count = 0
     if feedbacks is not None and not feedbacks.empty:
         text = feedbacks["texto"].astype(str).str.lower()
-        feedback_pct["preco"] = round(float(text.str.contains("preço|preco|caro", regex=True).mean() * 100), 1)
-        feedback_pct["atendimento"] = round(float(text.str.contains("atendimento|suporte|horário|horario|lotada", regex=True).mean() * 100), 1)
-        feedback_pct["geral"] = 100.0
+        feedback_count = len(text)
+        feedback_pct["preco"] = round(float(text.str.contains("preço|preco|caro", regex=True).sum() / feedback_count * 100), 1)
+        feedback_pct["atendimento"] = round(float(text.str.contains("atendimento|suporte|horário|horario|lotada", regex=True).sum() / feedback_count * 100), 1)
+        feedback_pct["cobertura_clientes"] = round(
+            feedbacks["cliente_id"].nunique() / max(len(risk_ids), 1) * 100, 1
+        )
 
     monthly = sales.assign(mes=sales["data_venda"].dt.to_period("M")).groupby("mes").agg(
         receita=("valor_total", "sum"), compras=("valor_total", "count")
@@ -99,13 +103,18 @@ def processar_conjunto_clientes(
     labels = [period.strftime("%b/%y") for period in monthly.index.to_timestamp()]
     monthly_revenue = [round(float(value), 2) for value in monthly["receita"]]
     monthly_purchases = [int(value) for value in monthly["compras"]]
-    consumers = [analyzed_count - len(risk_ids), 0, len(risk_ids), 0]
+    classified_count = len(by_client)
+    risk_count = len(risk_ids)
+    consumers = [classified_count - risk_count, 0, risk_count, analyzed_count - classified_count]
     metrics = {
         "clientes_analisados": analyzed_count,
         "clientes_risco": len(risk_ids),
-        "receita_risco": round(risk_revenue, 2),
+        "receita_historica_risco": round(risk_revenue, 2),
         "receita_total": round(total_revenue, 2),
         "criterio_risco": "Sem compra concluída nos últimos 60 dias em relação à venda mais recente.",
+        "clientes_com_historico": classified_count,
+        "clientes_sem_historico": analyzed_count - classified_count,
+        "feedbacks_analisados": feedback_count,
     }
     graphs = {
         "consumidores": consumers,
