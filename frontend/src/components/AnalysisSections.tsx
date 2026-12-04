@@ -73,10 +73,15 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
   }
 
   async function onExamples(files: FileList | null) {
-    if (!files || files.length < 2) return;
-    const pick = (part: string) => Array.from(files).find((file) => file.name.toLowerCase().includes(part));
-    const clientes = pick("cliente"), vendas = pick("venda"), feedbacks = pick("feedback");
-    if (!clientes || !vendas) { setError("Escolha clientes.csv e vendas.csv; feedbacks.csv é opcional."); return; }
+    if (!files || files.length === 0) return;
+    const selected = Array.from(files);
+    const pick = (part: string) => selected.find((file) => file.name.toLowerCase().includes(part));
+    const clientes = pick("cliente") ?? selected[0];
+    const vendas = pick("venda") ?? selected.find((file) => file !== clientes);
+    const feedbacks = pick("feedback");
+    if (!clientes || !vendas || (selected.length > 2 && !feedbacks)) {
+      setError("Selecione clientes.csv e vendas.csv. Se incluir um terceiro arquivo, ele deve ser feedbacks.csv."); return;
+    }
     setLoading(true); setError(null);
     try {
       const data = await sendExampleSet({ clientes, vendas, feedbacks });
@@ -154,7 +159,7 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
 
         <div className="container">
           <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
-            Analisar exemplos (clientes, vendas e feedbacks)
+            Enviar dados para gerar meu diagnóstico
             <input ref={examplesRef} type="file" hidden multiple accept=".csv" disabled={loading} onChange={(e) => onExamples(e.target.files)} />
           </label>
           <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
@@ -174,7 +179,7 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
             ? "Enviando a planilha para a API…"
             : result
               ? `Análise concluída: ${result.file_name}`
-              : "Envie um arquivo .csv, .xlsx ou .xls para gerar o diagnóstico."}
+              : "Envie clientes.csv e vendas.csv; feedbacks.csv é opcional. Também aceitamos uma planilha única de vendas."}
         </p>
       </div>
     </section>
@@ -188,7 +193,7 @@ export function DiagnosisSection({ result }: { result?: AnalysisResponse | null 
       <div className="wrap">
         <h1>Diagnóstico</h1>
         <p className="diagnostico-subtitle">
-          Baseado nos dados analisados, o agente identificou o problema e sugere um plano de ação.
+          {d ? "Este diagnóstico usa os dados enviados. Os motivos são sinais para investigar, não prova definitiva da causa." : "Envie seus arquivos no dashboard acima para gerar métricas, gráficos e um diagnóstico baseado nos seus dados."}
         </p>
 
         <div className="diagnostico-row">
