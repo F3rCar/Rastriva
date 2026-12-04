@@ -14,6 +14,7 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
 
 /** Percentual seguro para a largura da barra (a API pode devolver null/NaN/fora de faixa). */
 const pct = (value: number | undefined | null) => {
+  if (value == null) return 0;
   const n = Number(value);
   return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
 };
@@ -127,20 +128,20 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
             <p className="feedback-caption">Temas como percentual dos feedbacks vinculados; cobertura como percentual do grupo de risco.</p>
             <div className="feedback-item">
               <span>Feedback menciona preço {g?.feedbacks_pct?.preco == null ? "(sem dados)" : `(${g.feedbacks_pct.preco}%)`}</span>
-              <div className="feedback-bar-track">
+              <div className={`feedback-bar-track${g?.feedbacks_pct?.preco == null ? " is-empty" : ""}`} aria-label={g?.feedbacks_pct?.preco == null ? "Sem dados" : `${g.feedbacks_pct.preco}% dos feedbacks`}>
                 <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.preco)}%` }} />
               </div>
             </div>
             <div className="feedback-item">
               <span>Feedback menciona atendimento {g?.feedbacks_pct?.atendimento == null ? "(sem dados)" : `(${g.feedbacks_pct.atendimento}%)`}</span>
-              <div className="feedback-bar-track">
+              <div className={`feedback-bar-track${g?.feedbacks_pct?.atendimento == null ? " is-empty" : ""}`} aria-label={g?.feedbacks_pct?.atendimento == null ? "Sem dados" : `${g.feedbacks_pct.atendimento}% dos feedbacks`}>
                 <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.atendimento)}%` }} />
               </div>
             </div>
             <div className="feedback-item">
               <span>Clientes em risco com feedback {g?.feedbacks_pct?.cobertura_clientes == null ? "(sem dados)" : `(${g.feedbacks_pct.cobertura_clientes}%)`}</span>
-              <div className="feedback-bar-track">
-                <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.geral)}%` }} />
+              <div className={`feedback-bar-track${g?.feedbacks_pct?.cobertura_clientes == null ? " is-empty" : ""}`} aria-label={g?.feedbacks_pct?.cobertura_clientes == null ? "Sem dados" : `${g.feedbacks_pct.cobertura_clientes}% dos clientes em risco`}>
+                <div className="feedback-bar-fill" style={{ width: `${pct(g?.feedbacks_pct?.cobertura_clientes)}%` }} />
               </div>
             </div>
           </div>
@@ -162,18 +163,19 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
         {loading && <div className="analysis-loading" role="status" aria-live="polite"><span className="loading-orbit" aria-hidden="true" /><strong>Analisando seus dados</strong><span>Cruzando compras e feedbacks para montar seu diagnóstico…</span><div className="loading-progress"><i /></div></div>}
         <div className="container">
           <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
-            Enviar dados para gerar meu diagnóstico
-            <input ref={examplesRef} type="file" hidden multiple accept=".csv" disabled={loading} onChange={(e) => onExamples(e.target.files)} />
-          </label>
-          <label className={`upload-btn${loading ? " is-loading" : ""}`} aria-busy={loading}>
-            {loading ? "Analisando…" : "Upload do arquivo"}
+            {loading ? "Analisando…" : "Enviar dados para análise"}
             <input
               ref={uploadRef}
               type="file"
               hidden
+              multiple
               accept=".csv,.xlsx,.xls"
               disabled={loading}
-              onChange={(e) => onFile(e.target.files?.[0])}
+              onChange={(e) => {
+                const files = e.target.files;
+                if (files && files.length > 1) onExamples(files);
+                else onFile(files?.[0]);
+              }}
             />
           </label>
         </div>
@@ -182,7 +184,7 @@ export function DashboardSection({ onResult }: { onResult?: Dispatch<SetStateAct
             ? "Enviando a planilha para a API…"
             : result
               ? `Análise concluída: ${result.file_name}`
-              : "Envie clientes.csv e vendas.csv; feedbacks.csv é opcional. Também aceitamos uma planilha única de vendas."}
+              : "Envie uma planilha de vendas ou selecione vários CSVs de clientes, vendas e feedbacks. Os nomes devem indicar o conteúdo de cada arquivo."}
         </p>
       </div>
     </section>
